@@ -1,21 +1,20 @@
 <h1 align="center">Umi-OCR PP-OCRv6 优化版</h1>
 
 <p align="center">
-  <strong>基于 Umi-OCR v2.1.5 的离线 OCR 便携版 · SimdPaddleOCR 引擎 · 暖色无边框界面重设计</strong>
+  <strong>基于 Umi-OCR v2.2.0 的离线 OCR 便携版 · SimdPaddleOCR 引擎 · 暖色无边框界面重设计</strong>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
   <a href="#下载与运行"><img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-success.svg" alt="platform"></a>
   <img src="https://img.shields.io/badge/离线运行-无需联网-ff7a45.svg" alt="offline">
-  <a href="https://100milionseek.top/"><img src="https://100milionseek.top/badge.svg" alt="Powered by 100milionseek"></a>
 </p>
 
 ---
 
 ## 这是什么
 
-本项目是 [Umi-OCR](https://github.com/hiroi-sora/Umi-OCR) v2.1.5 的一个**社区优化修改版**，在保留原版全部功能的基础上做了两件事：
+本项目是 [Umi-OCR](https://github.com/hiroi-sora/Umi-OCR) v2.2.0 的一个**社区优化修改版**，在保留原版全部功能的基础上做了两件事：
 
 1. **更换 OCR 引擎为 [SimdPaddleOCR](https://github.com/sdcb/SimdPaddleOCR) 并设为默认** —— 纯托管（C#）PP-OCRv6 推理库，不依赖 OpenCV / OpenVINO / Paddle Inference 等原生组件，OCR 在独立的 .NET 进程中运行，彻底告别原生 DLL 冲突问题。
 2. **对图形界面做了暖色主题与无边框窗口的重新设计** —— 去掉系统标题栏、顶部右侧集成窗口控制按钮、以左侧导航栏取代标签页、统一暖黄色调，整体更接近现代原生桌面应用的观感。
@@ -231,4 +230,4 @@ Umi-OCR-PPOCRv6/
 
 ---
 
-<p align="center">基于 <a href="https://github.com/hiroi-sora/Umi-OCR">Umi-OCR</a> v2.1.5 · MIT 许可 · 仅供学习与非商业使用</p>
+<p align="center">基于 <a href="https://github.com/hiroi-sora/Umi-OCR">Umi-OCR</a> v2.2.0 · MIT 许可 · 仅供学习与非商业使用</p>
