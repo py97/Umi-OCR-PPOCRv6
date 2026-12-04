@@ -178,11 +178,15 @@ internal static class Program
         Environment.Exit(0);
     }
 
-    // 将 CTC argmax 平均 logit 归一化为 0~1 置信度（sigmoid，center≈12, temp≈8）：
-    //   正确文本 logit≈30~44 -> ≈0.90~0.98；低置信 logit≈0~10 -> ≈0.18~0.50。
-    private static float ToConfidence(float logitScore)
+    // 将 RecognitionScore 归一化为 0~1 置信度。
+    //   2.0.x：CTC argmax 平均对数几率（logit，正确文本约 30~44），需 sigmoid（center≈12, temp≈8）
+    //          -> 正确文本 ≈0.90~0.98，低置信 ≈0.18~0.50。
+    //   2.2.0+：上游已改为 0~1 的概率值，直接透传即可；再压一次 sigmoid 会掉到 ≈0.20。
+    //   判定方式按值域自适应，两个版本通用：超出 [0,1] 视为 logit 走 sigmoid，否则原样返回。
+    private static float ToConfidence(float score)
     {
-        float v = 1f / (1f + MathF.Exp(-(logitScore - 12f) / 8f));
+        if (score >= 0f && score <= 1f) return score;
+        float v = 1f / (1f + MathF.Exp(-(score - 12f) / 8f));
         return v < 0f ? 0f : (v > 1f ? 1f : v);
     }
 

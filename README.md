@@ -8,6 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
   <a href="#下载与运行"><img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-success.svg" alt="platform"></a>
   <img src="https://img.shields.io/badge/离线运行-无需联网-ff7a45.svg" alt="offline">
+  <a href="https://100milionseek.top/"><img src="https://100milionseek.top/badge.svg" alt="Powered by 100milionseek"></a>
 </p>
 
 ---
@@ -165,6 +166,25 @@ Umi-OCR-PPOCRv6/
 - HTTP 接口手册：见上游文档 [Umi-OCR HTTP API](https://github.com/hiroi-sora/Umi-OCR/blob/main/docs/http/README.md)
 
 > 本优化版沿用原版的调用接口，未做破坏性改动。
+
+---
+
+## 更新记录
+
+### SimdPaddleOCR 2.2.0 引擎升级
+
+- **引擎版本**：`Sdcb.SimdPaddleOCR` 2.0.0 → 2.2.0（`src/SimdOcrHost/SimdOcrHost.csproj`）。上游本版起 `RecognitionScore` 由 CTC 平均对数几率改为 0~1 概率值，`UnclipRatio` 随模型自适应（tiny 1.4 / small·medium 1.6），并新增 `SpaceGapRatio`、`MinSideLength`。
+- **字典修正**：上游 tiny 模型字典第 617 行原为空行（缺 `U+3000` 全角空格），本版已修复，本地 `models/ppocrv6-tiny/ppocr_keys.txt` 同步更新。
+- **置信度归一化修复**：`ToConfidence` 改为按值域自适应——落在 `[0,1]` 的值原样透传，只有超出范围才按对数几率走 `sigmoid((x-12)/8)`。若沿用旧的「无条件 sigmoid」，2.2.0 的概率值会被二次压缩，置信度整体塌到 ≈0.20。
+- **实测对比**（CPU 后端，同一台机器、同一批样本）：
+
+  | 样本 | 2.0.0 | 2.2.0 |
+  | --- | --- | --- |
+  | `sample.jpg`（16 行） | 335 ms · 均分 0.9588 · 最低 0.9093 | 437 ms · 均分 0.9799 · 最低 0.9459 |
+  | `indra-test.png`（15 行） | 98 ms · 均分 0.9574 · 最低 0.9301 | 84 ms · 均分 0.9781 · 最低 0.8367 |
+  | 冷启动 | 531 ms | 550 ms |
+
+识别文本内容两个版本完全一致，2.2.0 主要提升在置信度区分度与字典完整性。
 
 ---
 
