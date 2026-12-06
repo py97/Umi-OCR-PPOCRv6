@@ -23,4 +23,14 @@ PubSubConnector{
         console.log("qml 发布事件", title, args)
         publish_(title, args)
     }
+
+    // 当前展示的页面对象（无则返回 null）。热键分支用，与侧栏按钮保持同一判定。
+    function currentPageObj() {
+        const tab = qmlapp.tab
+        if(!tab) return null
+        const i = tab.showPageIndex
+        const list = tab.pageList
+        if(i >= 0 && i < list.length) return list[i].obj
+        return null
+    }
 }
