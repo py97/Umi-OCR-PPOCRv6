@@ -16,10 +16,12 @@ from .BatchOCR import BatchOCR
 from .BatchDOC import BatchDOC
 from .ScreenshotOCR import ScreenshotOCR
 from .QRCode import QRCode
+from .IndraTable import IndraTable
+from .DocTools import DocTools
 from ..utils.call_func import CallFunc
 
 # 控制器类列表
-PageClass = [BatchOCR, ScreenshotOCR, QRCode, BatchDOC]
+PageClass = [BatchOCR, ScreenshotOCR, QRCode, BatchDOC, IndraTable, DocTools]
 
 
 TagPageConnObj = None  # 记录实例

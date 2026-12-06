@@ -144,12 +144,60 @@ TabPage {
 
     Component.onCompleted: {
         eventSub() // 订阅事件
+        hotkeyTimer.start() // 启动后按配置注册全局热键
     }
+    // 启动时按配置注册全局热键。以前只有在设置页手动改热键时才会注册，
+    // 导致 .settings 里已保存的热键在重启后按不出来。
+    function registerHotkeys() {
+        if (!configsComp || typeof configsComp.getValue !== "function")
+            return false
+        const pairs = [
+            ["hotkey.screenshot", "<<screenshot>>"],
+            ["hotkey.paste", "<<paste>>"],
+            ["hotkey.reScreenshot", "<<reScreenshot>>"],
+        ]
+        let ok = true
+        for (let i = 0; i < pairs.length; i++) {
+            const kn = configsComp.getValue(pairs[i][0])
+            if (!kn || kn === "")
+                continue
+            const res = qmlapp.keyMouse.addHotkey(kn, pairs[i][1], 0)
+            if (typeof res === "string" && res.indexOf("[Success]") !== 0) {
+                ok = false
+                console.log("% 注册热键失败 " + kn + " : " + res)
+            }
+        }
+        return ok
+    }
+    // 配置可能晚于页面加载，失败时重试几次
+    Timer {
+        id: hotkeyTimer
+        interval: 800; repeat: false
+        property int tries: 0
+        onTriggered: {
+            if (!registerHotkeys() && tries < 4) {
+                tries++
+                restart()
+            }
+        }
+    }
+    // 全局热键分发：当前页自己有该功能就交给它，否则由本页兜底
+    function hotkeyDispatch(funcName) {
+        const cur = qmlapp.pubSub.currentPageObj()
+        if(cur && cur !== tabPage && typeof cur[funcName] === "function") {
+            cur[funcName]()
+            return
+        }
+        tabPage[funcName]()
+    }
+    function onHotkeyScreenshot() { hotkeyDispatch("screenshot") }
+    function onHotkeyPaste() { hotkeyDispatch("paste") }
+    function onHotkeyReScreenshot() { hotkeyDispatch("reScreenshot") }
     // 订阅事件
     function eventSub() {
-        qmlapp.pubSub.subscribeGroup("<<reScreenshot>>", this, "reScreenshot", ctrlKey)
-        qmlapp.pubSub.subscribeGroup("<<screenshot>>", this, "screenshot", ctrlKey)
-        qmlapp.pubSub.subscribeGroup("<<paste>>", this, "paste", ctrlKey)
+        qmlapp.pubSub.subscribeGroup("<<reScreenshot>>", this, "onHotkeyReScreenshot", ctrlKey)
+        qmlapp.pubSub.subscribeGroup("<<screenshot>>", this, "onHotkeyScreenshot", ctrlKey)
+        qmlapp.pubSub.subscribeGroup("<<paste>>", this, "onHotkeyPaste", ctrlKey)
         qmlapp.systemTray.addMenuItem("<<screenshot>>", qsTr("屏幕功能"), screenshot)
         qmlapp.systemTray.addMenuItem("<<paste>>", qsTr("粘贴图片"), paste)
     }

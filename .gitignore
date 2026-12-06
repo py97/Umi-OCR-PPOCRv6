@@ -33,3 +33,7 @@ UmiOCR-data/plugins/win_x64_SimdPaddleOCR/models/
 *.dll
 *.pyd
 *.so
+
+# ===== 引擎插件的二进制与模型（体积大，不入库）=====
+UmiOCR-data/plugins/*/native/
+UmiOCR-data/plugins/*/models/
