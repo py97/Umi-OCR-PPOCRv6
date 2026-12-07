@@ -68,12 +68,64 @@ TabPage {
     // 点胶囊：切模式，已有图片就顺手跑一次（省掉再点「运行」）
     function pickMode(k) {
         setMode(k)
-        if(msnState === "run") return
         if(curImgID === "" && curPath === "") return
+        // 运行中也可以点：新任务会抢占旧任务，界面不会被旧任务卡住
         rerun()
     }
 
+    // ========================= 【加载动画组件】 =========================
+    // 独立于全局 enabledEffect 开关，只要 running 就会动
+    Component {
+        id: docLoaderComp
+        Item {
+            width: size_.smallText * 6
+            height: size_.smallText * 3.2
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: size_.smallSpacing
+
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        property int idx: index
+                        width: size_.smallText
+                        height: width
+                        radius: width / 2
+                        color: theme.accentSoftColor
+                        opacity: 0.3
+
+                        SequentialAnimation {
+                            loops: Animation.Infinite
+                            running: true
+                            PauseAnimation { duration: idx * 180 }
+                            NumberAnimation {
+                                from: 0.25; to: 1
+                                duration: 300
+                                easing.type: Easing.InOutSine
+                            }
+                            NumberAnimation {
+                                to: 0.25
+                                duration: 300
+                                easing.type: Easing.InOutSine
+                            }
+                            PauseAnimation { duration: 360 }
+                        }
+                    }
+                }
+            }
+            Text_ {
+                anchors.top: parent.bottom
+                anchors.topMargin: size_.smallSpacing
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("正在处理…")
+                color: theme.subTextColor
+            }
+        }
+    }
+
     // ========================= 【逻辑】 =========================
+
 
     function screenshot() {
         qmlapp.imageManager.screenshot(screenshotEnd)
@@ -380,7 +432,6 @@ TabPage {
                             bgColor_: sel ? theme.accentSoftColor : "transparent"
                             bgHoverColor_: theme.coverColor2
                             radius: size_.btnRadius
-                            enabled: tabPage.msnState !== "run"
                             onClicked: tabPage.pickMode(modelData)
                         }
                     }
@@ -471,6 +522,11 @@ TabPage {
                         anchors.centerIn: parent
                         spacing: size_.smallSpacing
                         visible: tabPage.msnState === "run"
+
+                        Loader {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            sourceComponent: docLoaderComp
+                        }
 
                         Text_ {
                             anchors.horizontalCenter: parent.horizontalCenter

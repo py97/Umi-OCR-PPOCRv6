@@ -27,7 +27,8 @@ class DocTools(Page):
         self._apiKey = "win_x64_LwPPOCR"
         self._api = None
         self._apiArgd = None
-        self._msnToken = 0  # 任务令牌，msnStop 自增作废在途任务
+        self._msnToken = 0  # 任务令牌，新任务自增使其失效
+        self._runActive = False  # 是否有任务在跑（决定用不用独立引擎）
         self._tmpdir = None  # 本次运行的临时目录
 
     # ========================= 【qml调用python】 =========================
@@ -65,6 +66,7 @@ class DocTools(Page):
 
     def msnStop(self):
         self._msnToken += 1
+        self._runActive = False
         self.callQmlInMain("setRunning", False)
 
     def copyText(self, text):
@@ -122,13 +124,37 @@ class DocTools(Page):
         return p
 
     def _start(self, src, mode, lang, orient):
-        self.callQmlInMain("setRunning", True)
+        # 有任务在跑时新任务用独立引擎：共享引擎的锁会被旧任务（最长 23 秒）占住，
+        # 界面点击就必须立刻响应，不能被排到旧任务后面。
+        dedicated = self._runActive
+        self._runActive = True
+        self._msnToken += 1  # 自增即让在途旧任务的结果作废
         token = self._msnToken
-        threading.Thread(target=self._run, args=(src, mode, lang, orient, token), daemon=True).start()
+        self.callQmlInMain("setRunning", True)
+        threading.Thread(target=self._run,
+                         args=(src, mode, lang, orient, token, dedicated), daemon=True).start()
 
-    def _run(self, src, mode, lang, orient, token):
+    def _getApiDedicated(self, lang, orient):
+        """独立引擎实例（不参与共享缓存，用于抢占式新任务）。"""
+        from ..ocr.api import getApiOcr
+        argd = {"lang": lang or "tiny", "angle": bool(orient),
+                "maxSideLen": 1280, "numThread": 4}
+        api = getApiOcr(self._currentApiKey(), argd)
+        if isinstance(api, str):
+            return None, api
+        msg = api.start(argd)
+        if isinstance(msg, str) and msg.startswith("[Error]"):
+            return None, msg
+        return api, ""
+
+    def _run(self, src, mode, lang, orient, token, dedicated=False):
         try:
-            api, err = self._getApi(lang, orient)
+            api = None
+            if dedicated:
+                # 抢占式任务：用独立引擎，立刻开始，不等共享引擎的锁
+                api, err = self._getApiDedicated(lang, orient)
+            else:
+                api, err = self._getApi(lang, orient)
             if token != self._msnToken:
                 return
             if not api:
@@ -275,5 +301,12 @@ class DocTools(Page):
             if token == self._msnToken:
                 self.callQmlInMain("onDocError", str(e))
         finally:
+            try:
+                if dedicated and api is not None:
+                    api.stop()  # 独立引擎用完即放，避免内存累积
+            except Exception:
+                pass
+            # 只有仍是当前任务才复位界面状态，避免把正在跑的新任务关掉
             if token == self._msnToken:
+                self._runActive = False
                 self.callQmlInMain("setRunning", False)
