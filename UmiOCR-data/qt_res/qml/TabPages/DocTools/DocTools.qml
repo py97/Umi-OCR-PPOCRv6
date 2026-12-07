@@ -14,6 +14,8 @@ TabPage {
     id: tabPage
     configsComp: DocToolsConfigs {}
     property string msnState: "none" // none / run
+    property real runSeconds: 0      // 本次运行已用秒数
+    property string runModeName: ""  // 本次运行的模式名
 
     // 当前结果
     property var curBoxes: []
@@ -26,6 +28,9 @@ TabPage {
     property var modeKeys: ["ocr", "orient", "layout", "tablecls", "tablehtml", "unwarp", "seal"]
     property var modeNames: [qsTr("完整 OCR"), qsTr("整页方向"), qsTr("版面分析"),
                              qsTr("表格分类"), qsTr("表格转 HTML"), qsTr("展平并识别"), qsTr("印章识别")]
+    // 胶囊按钮上的短标签（受面板宽度限制）
+    property var modeShortNames: [qsTr("完整 OCR"), qsTr("整页方向"), qsTr("版面分析"),
+                                  qsTr("表格分类"), qsTr("表格HTML"), qsTr("展平识别"), qsTr("印章识别")]
 
     // 配置项缓存（响应式，供按钮文字使用）
     property string modeKey: "ocr"
@@ -52,13 +57,20 @@ TabPage {
     function syncFromConfigs() {
         reloadConfigs()
     }
-    function modeName() {
-        const i = modeKeys.indexOf(modeKey)
+    function modeNameOf(k) {
+        const i = modeKeys.indexOf(k)
         return i < 0 ? modeNames[0] : modeNames[i]
     }
     function setMode(k) {
         modeKey = k
         tabPage.setValue("opt.mode", k)
+    }
+    // 点胶囊：切模式，已有图片就顺手跑一次（省掉再点「运行」）
+    function pickMode(k) {
+        setMode(k)
+        if(msnState === "run") return
+        if(curImgID === "" && curPath === "") return
+        rerun()
     }
 
     // ========================= 【逻辑】 =========================
@@ -117,7 +129,14 @@ TabPage {
 
     function setRunning(flag) {
         msnState = flag ? "run" : "none"
-        if(flag) tabPanel.currentIndex = 0 // 开跑就切到「结果」
+        if(flag) {
+            runSeconds = 0
+            tabPanel.currentIndex = 0 // 开跑就切到「结果」
+        }
+    }
+    // 当前模式是否属于已知的慢操作
+    function isSlowMode() {
+        return modeKey === "layout"
     }
 
     function onDocResult(result) {
@@ -252,7 +271,7 @@ TabPage {
                 height: size_.line * 1.5
                 clip: true
 
-                // 靠左：模式与运行
+                // 靠左：运行
                 Row {
                     id: dLeftTopL
                     anchors.top: parent.top
@@ -261,28 +280,6 @@ TabPage {
                     spacing: size_.smallSpacing
 
                     Button_ {
-                        id: modeBtn
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        text_: tabPage.modeName() + "  🔽"
-                        toolTip: qsTr("选择处理模式")
-                        onClicked: modeMenu.open()
-
-                        // 菜单以按钮为父，y 贴到按钮下沿，弹出位置就跟着按钮走
-                        Menu {
-                            id: modeMenu
-                            parent: modeBtn
-                            y: modeBtn.height
-                            Repeater {
-                                model: tabPage.modeKeys
-                                MenuItem {
-                                    text: tabPage.modeNames[index]
-                                    onTriggered: tabPage.setMode(tabPage.modeKeys[index])
-                                }
-                            }
-                        }
-                    }
-                    Button_ {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         text_: qsTr("运行")
@@ -290,6 +287,7 @@ TabPage {
                         onClicked: tabPage.rerun()
                     }
                 }
+
 
                 // 靠右：上下文工具组
                 Row {
@@ -353,10 +351,46 @@ TabPage {
                 }
             }
 
+            // 模式选择：7 个模式一屏可见，单击即切换
+            Item {
+                id: modeBar
+                anchors.top: dLeftTop.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: size_.spacing
+                anchors.topMargin: size_.smallSpacing
+                height: modeFlow.height
+
+                Flow {
+                    id: modeFlow
+                    width: parent.width
+                    spacing: size_.smallSpacing
+
+                    Repeater {
+                        model: tabPage.modeKeys
+                        Button_ {
+                            property bool sel: tabPage.modeKey === modelData
+                            height: size_.line
+                            leftPadding: size_.smallSpacing * 2
+                            rightPadding: size_.smallSpacing * 2
+                            text_: tabPage.modeShortNames[index]
+                            toolTip: tabPage.modeNames[index]
+                            textColor_: sel ? theme.textColor : theme.subTextColor
+                            bold_: sel
+                            bgColor_: sel ? theme.accentSoftColor : "transparent"
+                            bgHoverColor_: theme.coverColor2
+                            radius: size_.btnRadius
+                            enabled: tabPage.msnState !== "run"
+                            onClicked: tabPage.pickMode(modelData)
+                        }
+                    }
+                }
+            }
+
             // 图片预览区域
             ImageWithText {
                 id: imageText
-                anchors.top: dLeftTop.bottom
+                anchors.top: modeBar.bottom
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -392,6 +426,14 @@ TabPage {
                     anchors.fill: parent
                     property alias ctrlBar: resultCtrlBar
 
+                    Timer {
+                        id: runTimer
+                        interval: 100
+                        repeat: true
+                        running: tabPage.msnState === "run"
+                        onTriggered: tabPage.runSeconds += 0.1
+                    }
+
                     Row {
                         id: resultCtrlBar
                         spacing: size_.smallSpacing
@@ -420,9 +462,27 @@ TabPage {
                     }
                     Text_ {
                         anchors.centerIn: parent
-                        visible: resultArea.text.length === 0
+                        visible: resultArea.text.length === 0 && tabPage.msnState !== "run"
                         text: qsTr("识别结果将显示在这里")
                         color: theme.subTextColor
+                    }
+                    // 运行中：显示计时，长任务也能看出没死
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: size_.smallSpacing
+                        visible: tabPage.msnState === "run"
+
+                        Text_ {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: qsTr("正在运行 %1… %2 秒").arg(tabPage.modeNameOf(tabPage.modeKey)).arg(tabPage.runSeconds.toFixed(1))
+                            color: theme.textColor
+                        }
+                        Text_ {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: tabPage.isSlowMode()
+                            text: qsTr("版面分析模型较大，通常需要 20 秒以上")
+                            color: theme.subTextColor
+                        }
                     }
                 }
 
