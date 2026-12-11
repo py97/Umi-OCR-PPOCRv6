@@ -8,6 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT"></a>
   <a href="#下载与运行"><img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-success.svg" alt="platform"></a>
   <img src="https://img.shields.io/badge/离线运行-无需联网-ff7a45.svg" alt="offline">
+  [![Powered by 100milionseek](https://100milionseek.top/badge.svg)](https://100milionseek.top/)
 </p>
 
 ---
