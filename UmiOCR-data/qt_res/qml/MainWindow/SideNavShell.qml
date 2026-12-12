@@ -16,7 +16,7 @@ Item {
     property int currentInfoIndex: 1
 
     /* 导航分组。infoIndex 对应 TabPages/PagesManager.qml 的 infoList：
-       1 截图OCR  2 批量OCR  3 批量文档  4 二维码  5 全局设置  6 关于 */
+       1 截图OCR  2 批量OCR  3 批量文档  4 二维码  5 表格识别  6 全局设置  7 关于 */
     property var navGroups: [
         {
             title: qsTr("功能"),
@@ -29,14 +29,18 @@ Item {
                   subtitle: qsTr("批量导入文档，提取文字或生成可搜索PDF") },
                 { infoIndex: 4, icon: "nav_qr", title: qsTr("二维码"),
                   subtitle: qsTr("识别或生成二维码、条形码") },
+                { infoIndex: 5, icon: "nav_table", title: qsTr("表格识别"),
+                  subtitle: qsTr("识别图片中的表格，转为 Markdown/HTML/TSV") },
+                { infoIndex: 6, icon: "nav_layout", title: qsTr("文档处理"),
+                  subtitle: qsTr("整页文档分析：版面、方向、表格、印章、多语言") },
             ]
         },
         {
             title: qsTr("其他"),
             items: [
-                { infoIndex: 5, icon: "nav_settings", title: qsTr("全局设置"),
+                { infoIndex: 7, icon: "nav_settings", title: qsTr("全局设置"),
                   subtitle: qsTr("调节全局设置项，对所有页面生效") },
-                { infoIndex: 6, icon: "nav_about", title: qsTr("关于"),
+                { infoIndex: 8, icon: "nav_about", title: qsTr("关于"),
                   subtitle: qsTr("版本信息、项目链接与运行环境") },
             ]
         },
@@ -93,16 +97,20 @@ Item {
         const info = qmlapp.tab.infoList[infoIndex]
         return info ? info.intro.replace(/#/g, "").replace(/\n+/g, " ").trim() : ""
     }
-    // 引擎说明文本
+    // 引擎说明文本（跟随当前生效的 OCR 插件）
     function engineText() {
-        let be = ""
+        let api = ""
         try {
-            be = qmlapp.globalConfigs.getValue("ocr.win_x64_SimdPaddleOCR.backend") || ""
+            api = qmlapp.globalConfigs.ocrManager.apiKey || ""
         } catch(e) {}
-        if(be === "vulkan") be = "Vulkan"
-        else if(be === "cpu") be = "CPU"
-        else be = "自动" // auto 或未设置
-        return qsTr("PP-OCRv6 · Simd · ") + be
+        // 去掉平台前缀，取插件短名
+        let name = api
+        if(name.indexOf("win_x64_") === 0) name = name.substring(8)
+        // 插件短名 -> 对外展示名
+        if(name === "LwPPOCR") name = "lw.PPOCR.C"
+        else if(name === "SimdPaddleOCR") name = "SimdPaddleOCR"
+        if(name === "") name = qsTr("未选择")
+        return qsTr("PP-OCRv6 · ") + name
     }
     // 取指定页面对应的 QML 实例
     function pageObjOf(infoIndex) {
@@ -113,15 +121,29 @@ Item {
         }
         return null
     }
+    // 取当前展示页的 QML 实例
+    function curPageObj() {
+        return pageObjOf(shell.currentInfoIndex)
+    }
+    // 当前页是否支持粘贴图片
+    function canPaste() {
+        const obj = curPageObj()
+        return !!(obj && typeof obj.paste === "function")
+    }
+    // 当前页是否支持屏幕截图
+    function canScreenshot() {
+        const obj = curPageObj()
+        return !!(obj && typeof obj.screenshot === "function")
+    }
     // 截图热键显示文本，如 "Alt+S"
     function hotkeyLabel() {
         let hk = ""
         try {
-            const obj = pageObjOf(1)
+            const obj = curPageObj()
             if(obj && obj.configsComp)
                 hk = obj.configsComp.getValue("hotkey.screenshot") || ""
         } catch(e) {}
-        if(!hk) return "Alt+S"
+        if(!hk) return ""
         return hk.split("+").map(s => s.charAt(0).toUpperCase() + s.slice(1)).join("+")
     }
     // 当前主题键（配置未加载完成时返回空串）
@@ -494,7 +516,7 @@ Item {
 
                     // =============== 粘贴按钮（次按钮，仅截图OCR页） ===============
                     Rectangle {
-                        visible: shell.currentInfoIndex === 1
+                        visible: shell.canPaste()
                         anchors.verticalCenter: parent.verticalCenter
                         height: size_.line * 2.1
                         width: pasteRow.implicitWidth + size_.spacing * 3
@@ -531,15 +553,15 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                const obj = shell.pageObjOf(1)
-                                if(obj) obj.paste()
+                                const obj = shell.curPageObj()
+                                if(obj && typeof obj.paste === "function") obj.paste()
                             }
                         }
                     }
 
                     // =============== 截图按钮（主按钮，内嵌热键芯片，仅截图OCR页） ===============
                     Rectangle {
-                        visible: shell.currentInfoIndex === 1
+                        visible: shell.canScreenshot()
                         anchors.verticalCenter: parent.verticalCenter
                         height: size_.line * 2.1
                         width: shotRow.implicitWidth + size_.spacing * 3
@@ -571,6 +593,7 @@ Item {
                             // 内嵌热键芯片
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
+                                visible: hotkeyChipTxt.text.length > 0
                                 height: size_.smallLine + 6
                                 width: hotkeyChipTxt.implicitWidth + size_.spacing
                                 radius: 4
@@ -591,8 +614,8 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                const obj = shell.pageObjOf(1)
-                                if(obj) obj.screenshot()
+                                const obj = shell.curPageObj()
+                                if(obj && typeof obj.screenshot === "function") obj.screenshot()
                             }
                         }
                     }

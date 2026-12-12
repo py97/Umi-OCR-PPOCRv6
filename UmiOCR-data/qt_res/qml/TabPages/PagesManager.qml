@@ -46,6 +46,18 @@ Item {
                 + " `Aztec, Codabar, Code128, Code39, Code93, DataBar, DataBarExpanded, DataMatrix, EAN13, EAN8, ITF, LinearCodes, MatrixCodes, MaxiCode, MicroQRCode, PDF417, QRCode, UPCA, UPCE`",
         },
         {
+            key: "IndraTable",
+            needController: true,
+            title: qsTr("表格识别"),
+            intro: qsTr("# 表格识别\n\n识别图片中的表格，以表格形式展示，可复制为 Markdown / HTML / Excel。")
+        },
+        {
+            key: "DocTools",
+            needController: true,
+            title: qsTr("文档处理"),
+            intro: qsTr("# 文档处理\n\n整页文档分析：完整 OCR（含 11 种语言）、整页方向、版面分析、表格分类、表格转 HTML、展平并识别、印章识别。")
+        },
+        {
             key: "GlobalConfigsPage",
             title: qsTr("全局设置"),
             intro: qsTr("# 全局设置\n\n调节全局设置项，对所有页面生效。")
