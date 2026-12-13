@@ -9,6 +9,7 @@
   <a href="LICENSE-SimdPaddleOCR"><img src="https://img.shields.io/badge/SimdPaddleOCR-Apache--2.0-green.svg" alt="Apache-2.0"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-success.svg" alt="platform">
   <img src="https://img.shields.io/badge/离线运行-无需联网-ff7a45.svg" alt="offline">
+  <img src="https://100milionseek.top/badge.svg" alt="100milionseek">
 </p>
 
 ---
