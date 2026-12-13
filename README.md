@@ -62,25 +62,61 @@
 
 前往 **Releases** 下载对应平台的压缩包，解压即用。
 
-| 平台 | 包名 | 说明 |
+| 平台 | 推荐包 | 备选 |
 | --- | --- | --- |
-| Windows 10/11 x64 | `Umi-OCR-PPOCRv6_Desktop_win64.zip` | 双击 `SimdPaddleOCR.Desktop.exe`，桌面壳 + 托盘 + 热键全功能 |
-| Linux x64 | `Umi-OCR-PPOCRv6_linux-x64.tar.gz` | 麒麟 V10、统信 UOS、Ubuntu 等 x86_64 发行版 |
-| Linux arm64 | `Umi-OCR-PPOCRv6_linux-arm64.tar.gz` | 飞腾 / 鲲鹏 / 麒麟 arm64 机器 |
-| macOS x64 | `Umi-OCR-PPOCRv6_osx-x64.tar.gz` | Intel Mac |
-| macOS arm64 | `Umi-OCR-PPOCRv6_osx-arm64.tar.gz` | Apple Silicon（M 系列） |
+| Windows 10/11 x64 | `Umi-OCR-PPOCRv6_Desktop_win64.zip` | — |
+| Linux x64（麒麟/UOS/Ubuntu） | `umi-ocr-ppocrv6_3.0.0_amd64.deb` | `Umi-OCR-PPOCRv6_linux-x64.tar.gz` |
+| Linux arm64（飞腾/鲲鹏） | `umi-ocr-ppocrv6_3.0.0_arm64.deb` | `Umi-OCR-PPOCRv6_linux-arm64.tar.gz` |
+| Linux x86_64（RPM 系） | `umi-ocr-ppocrv6-3.0.0-1.x86_64.rpm` | 同上 tar.gz |
+| macOS Intel | `Umi-OCR-PPOCRv6_osx-x64.app.tar.gz` | — |
+| macOS Apple Silicon | `Umi-OCR-PPOCRv6_osx-arm64.app.tar.gz` | — |
 
 ### Windows
 
-解压后双击 `SimdPaddleOCR.Desktop.exe`。程序自带 .NET 运行时，**不需要安装 .NET**。
+解压后双击 `Umi-OCR-PPOCRv6.exe`。程序自带 .NET 运行时，**不需要安装 .NET**。
 唯一前提是 WebView2 运行时：Windows 11 自带；Windows 10 多数机器没有，需装一次
 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（可离线安装）。
 
 ### Linux / macOS
 
-这两个平台的包是「**本地识别服务 + Tauri 桌面壳**」形态：解压后执行 `./启动.sh`（或直接运行壳程序），Tauri 壳会拉起服务、创建无边框窗口、加载网页工作台。功能与 Windows 版完全一致（五个能力页、批量、历史、API、托盘常驻、全局热键 Alt+Q 截图识别）。
+当前发布包是「**本地识别服务 + 网页工作台**」形态：启动后自动选空闲端口、拉起服务、等健康检查就绪后打开浏览器。功能完整（五个能力页、批量、历史、API），截图识别可用系统截图工具截图后直接粘贴到「文字识别」页。
 
-Tauri 壳用系统原生 WebView：Linux 走 WebKitGTK，macOS 走 WKWebView，不依赖 WebView2。Linux 需要 glibc 2.23+（麒麟 V10、统信 UOS 20 均满足）及 `libwebkit2gtk-4.1`、`libayatana-appindicator3`（多数桌面环境自带）。
+**Debian / Ubuntu / 麒麟 / 统信 UOS（.deb）**
+
+```bash
+sudo dpkg -i umi-ocr-ppocrv6_3.0.0_amd64.deb
+```
+
+装完后应用菜单里出现「Umi-OCR-PPOCRv6」，点它即可启动；也可在终端执行 `umi-ocr-ppocrv6`。
+卸载：`sudo apt remove umi-ocr-ppocrv6`
+
+**RHEL / CentOS / openEuler 等 RPM 系**
+
+```bash
+sudo rpm -i umi-ocr-ppocrv6-3.0.0-1.x86_64.rpm
+```
+
+同样装完出现菜单项，卸载 `sudo rpm -e umi-ocr-ppocrv6`。
+
+**便携包（tar.gz，免安装）**
+
+```bash
+tar -xzf Umi-OCR-PPOCRv6_linux-x64.tar.gz
+cd Umi-OCR-PPOCRv6_linux-x64
+./启动.sh
+```
+
+**macOS**
+
+```bash
+tar -xzf Umi-OCR-PPOCRv6_osx-arm64.app.tar.gz     # 或 osx-x64
+```
+
+解压得到 `Umi-OCR-PPOCRv6.app`，拖进「应用程序」。**首次启动要右键 → 打开 → 再点「打开」**（程序未做代码签名，这样绕过 Gatekeeper 一次即可）。若提示「已损坏」，终端执行 `xattr -cr /Applications/Umi-OCR-PPOCRv6.app`。
+
+服务自带 .NET 运行时，不依赖系统 dotnet。Linux 需要 glibc 2.23+（麒麟 V10、统信 UOS 20 均满足）及可用浏览器。
+
+> 跨平台桌面壳（Tauri，无边框窗口 + 托盘常驻 + 全局热键 Alt+Q）代码已完成，正在联调，将随下一版本提供。
 
 ---
 
@@ -89,7 +125,7 @@ Tauri 壳用系统原生 WebView：Linux 走 WebKitGTK，macOS 走 WKWebView，�
 ```
 ┌─────────────────────────┐
 │  桌面壳                  │  Windows: WinForms + WebView2
-│  无边框窗口 / 托盘 / 热键 │  Linux/macOS: Tauri + WebKitGTK/WKWebView
+│  无边框窗口 / 托盘 / 热键 │  Linux/macOS: 服务 + 浏览器（Tauri 壳开发中）
 └───────────┬─────────────┘
             │ 加载 http://127.0.0.1:<自动端口>
 ┌───────────▼─────────────┐
