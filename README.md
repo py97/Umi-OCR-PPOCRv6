@@ -67,8 +67,8 @@
 | Windows 10/11 x64 | `Umi-OCR-PPOCRv6_Desktop_win64.zip` | 双击 `SimdPaddleOCR.Desktop.exe`，桌面壳 + 托盘 + 热键全功能 |
 | Linux x64 | `Umi-OCR-PPOCRv6_linux-x64.tar.gz` | 麒麟 V10、统信 UOS、Ubuntu 等 x86_64 发行版 |
 | Linux arm64 | `Umi-OCR-PPOCRv6_linux-arm64.tar.gz` | 飞腾 / 鲲鹏 / 麒麟 arm64 机器 |
-| macOS x64 | `Umi-OCR-PPOCRv6_macos-x64.tar.gz` | Intel Mac |
-| macOS arm64 | `Umi-OCR-PPOCRv6_macos-arm64.tar.gz` | Apple Silicon（M 系列） |
+| macOS x64 | `Umi-OCR-PPOCRv6_osx-x64.tar.gz` | Intel Mac |
+| macOS arm64 | `Umi-OCR-PPOCRv6_osx-arm64.tar.gz` | Apple Silicon（M 系列） |
 
 ### Windows
 
@@ -78,16 +78,9 @@
 
 ### Linux / macOS
 
-这两个平台的包是**本地识别服务 + 网页工作台**形态（桌面壳目前仅 Windows）：
+这两个平台的包是「**本地识别服务 + Tauri 桌面壳**」形态：解压后执行 `./启动.sh`（或直接运行壳程序），Tauri 壳会拉起服务、创建无边框窗口、加载网页工作台。功能与 Windows 版完全一致（五个能力页、批量、历史、API、托盘常驻、全局热键 Alt+Q 截图识别）。
 
-```bash
-tar -xzf Umi-OCR-PPOCRv6_linux-x64.tar.gz
-cd Umi-OCR-PPOCRv6_linux-x64
-./启动.sh          # 自动选空闲端口、拉起服务、打开浏览器
-```
-
-服务自带 .NET 运行时，不依赖系统 dotnet。Linux 需要 glibc 2.23+（麒麟 V10、统信 UOS 20 均满足），
-并有一个可用的浏览器（系统自带的即可）。
+Tauri 壳用系统原生 WebView：Linux 走 WebKitGTK，macOS 走 WKWebView，不依赖 WebView2。Linux 需要 glibc 2.23+（麒麟 V10、统信 UOS 20 均满足）及 `libwebkit2gtk-4.1`、`libayatana-appindicator3`（多数桌面环境自带）。
 
 ---
 
@@ -95,8 +88,8 @@ cd Umi-OCR-PPOCRv6_linux-x64
 
 ```
 ┌─────────────────────────┐
-│  桌面壳 (Windows)        │  WinForms + WebView2
-│  无边框窗口 / 托盘 / 热键 │  ── Alt+Q 截图 → 剪贴板 → 投递给网页
+│  桌面壳                  │  Windows: WinForms + WebView2
+│  无边框窗口 / 托盘 / 热键 │  Linux/macOS: Tauri + WebKitGTK/WKWebView
 └───────────┬─────────────┘
             │ 加载 http://127.0.0.1:<自动端口>
 ┌───────────▼─────────────┐
