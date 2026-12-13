@@ -34,12 +34,12 @@
 桌面版实际运行效果（1440×900）：
 
 <p align="center">
-  <img src="https://github.com/py97/Umi-OCR-PPOCRv6/releases/download/v3.0.0-desktop/home.jpg" width="49%" alt="首页">
-  <img src="https://github.com/py97/Umi-OCR-PPOCRv6/releases/download/v3.0.0-desktop/ocr.jpg" width="49%" alt="文字识别">
+  <img src="images/screenshots/desktop/home.jpg" width="49%" alt="首页">
+  <img src="images/screenshots/desktop/ocr.jpg" width="49%" alt="文字识别">
 </p>
 <p align="center">
-  <img src="https://github.com/py97/Umi-OCR-PPOCRv6/releases/download/v3.0.0-desktop/batch.jpg" width="49%" alt="批量处理">
-  <img src="https://github.com/py97/Umi-OCR-PPOCRv6/releases/download/v3.0.0-desktop/about.jpg" width="49%" alt="关于">
+  <img src="images/screenshots/desktop/batch.jpg" width="49%" alt="批量处理">
+  <img src="images/screenshots/desktop/about.jpg" width="49%" alt="关于">
 </p>
 <p align="center"><sub>左上起：首页 · 文字识别 · 批量处理 · 关于（选项排右侧「截图 Alt+Q」按钮与右上角窗口按钮为桌面版特有）</sub></p>
 
